@@ -8,7 +8,7 @@
 #   - Push to main: build + push with "latest" tag
 #   - Version tag (v*): build + push with the version tag and "latest"
 #   - Pull request: build + smoke test only (no push). Chore PRs (Dewey
-#     learnings, gh-hud toolkit rollouts) skip the build: see the scope job.
+#     learnings, toolkit rollout PRs) skip the build: see the scope job.
 #
 # "CI OK" is the required check on main (safe-settings in unbound-force/.github).
 #
@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   # code == 'false' only for PRs that touch nothing but Dewey learnings
-  # or a gh-hud toolkit rollout's .opencode/ files. Pushes are always 'true'.
+  # or a toolkit rollout PR's .opencode/ files. Pushes are always 'true'.
   scope:
     uses: jflowers/ship/.github/workflows/pr-scope.yml@89679f740f9a24b84eeb70d28ccefec616313f01 # v0.13.0
     permissions:
