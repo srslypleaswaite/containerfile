@@ -16,6 +16,7 @@ components:
   - name: opencode-dev
     container:
       image: quay.io/unbound-force/opencode-dev:latest
+      # v1 (opencode 1.19.6). A v2 variant (quay.io/unbound-force/opencode-dev:v2) is available for verification — see README.
       memoryLimit: 8Gi
       cpuLimit: "4"
       mountSources: true

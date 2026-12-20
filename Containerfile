@@ -16,6 +16,14 @@
 
 FROM quay.io/unbound-force/opencode-base:latest
 
+# Pinned opencode version — the sibling variant Containerfile differs
+# ONLY in this ARG default and this comment. Bump deliberately, keep the
+# two files in sync, and let the smoke job assert `opencode --version`
+# reports the expected major (never mere tool presence).
+ARG OPENCODE_VERSION=1.19.6
+LABEL io.unbound-force.opencode-version="${OPENCODE_VERSION}" \
+      org.opencontainers.image.version="${OPENCODE_VERSION}"
+
 # ---------------------------------------------------------------------------
 # Install UF tools as dev user (go install + npm)
 # ---------------------------------------------------------------------------
@@ -28,7 +36,7 @@ RUN /home/dev/scripts/install-uf-tools.sh
 # Install OpenCode via official curl installer
 # ---------------------------------------------------------------------------
 
-RUN curl -fsSL https://opencode.ai/install | bash
+RUN curl -fsSL https://opencode.ai/install | bash -s -- --version "${OPENCODE_VERSION}"
 
 # ---------------------------------------------------------------------------
 # Copy entrypoint and helper scripts

@@ -16,7 +16,7 @@
 
 services:
   opencode:
-    image: quay.io/unbound-force/opencode-dev:latest
+    image: quay.io/unbound-force/opencode-dev:latest  # v1 (1.19.6); :v2 variant available, see README
     container_name: opencode-server
     ports:
       - "4096:4096"

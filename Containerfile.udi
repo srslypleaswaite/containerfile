@@ -74,9 +74,11 @@ RUN /home/user/scripts/install-uf-tools.sh
 #
 # The installer detects architecture automatically and places the binary
 # in ~/.local/bin which is already in PATH.
-# ---------------------------------------------------------------------------
-
-RUN curl -fsSL https://opencode.ai/install | bash
+# Pinned to v1 — bump only with a deliberate PR.
+ARG OPENCODE_VERSION=1.19.6
+LABEL io.unbound-force.opencode-version="${OPENCODE_VERSION}" \
+      org.opencontainers.image.version="${OPENCODE_VERSION}"
+RUN curl -fsSL https://opencode.ai/install | bash -s -- --version "${OPENCODE_VERSION}"
 
 # ---------------------------------------------------------------------------
 # Copy entrypoint and extract-changes scripts

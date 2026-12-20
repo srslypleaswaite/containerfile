@@ -18,9 +18,17 @@ Optional:
 
 ## Quick Start
 
+The image ships a **pinned** opencode version. Two variants exist:
+`Containerfile` (opencode **1.19.6**, tag `:v1`, also `:latest` until cutover)
+and `Containerfile.v2` (opencode **2.6.6**, tag `:v2`). The pin is an `ARG`
+(`OPENCODE_VERSION`) — bump it only as a deliberate, review-gated change.
+
 ```bash
-# Build the image
+# Build the v1 variant (opencode 1.19.6)
 podman build -t opencode-dev -f Containerfile .
+
+# Build the v2 variant (opencode 2.6.6)
+podman build -t opencode-dev:v2 -f Containerfile.v2 .
 
 # Run interactively with your project mounted
 podman run -it --rm \
@@ -209,8 +217,13 @@ After building any image variant, run the full smoke test:
 ```bash
 IMAGE=opencode-dev  # or opencode-dev-udi for the UDI variant
 
-# Tool version checks
+# Tool presence checks
 podman run --rm $IMAGE uf --version
+
+# OpenCode pin assertion — the version MUST match the image's declared
+# major (^1. for :v1, ^2. for :v2). Presence alone is not enough: an
+# unpinned install once meant any `:latest` build could ship a different
+# major with no one deciding. CI asserts the pin; do the same locally.
 podman run --rm $IMAGE opencode --version
 podman run --rm $IMAGE dewey --version
 podman run --rm $IMAGE replicator --version
@@ -239,16 +252,45 @@ Build the UDI variant:
 podman build -t opencode-dev-udi -f Containerfile.udi .
 ```
 
+## OpenCode v1 / v2 Variants
+
+| Tag | opencode | Built from | Notes |
+|-----|----------|------------|-------|
+| `:v1`, `:latest`, `:v1-1.19.6` | 1.19.6 | `Containerfile` | Default; `:latest` moves to v2 only at cutover (unbound-force/unbound-force#807) |
+| `:v2`, `:v2-2.6.6` | 2.6.6 | `Containerfile.v2` | For verification and the v2 migration (#797/#798) |
+
+Both variants are multi-arch (linux/arm64+amd64) and carry
+`LABEL io.unbound-force.opencode-version` so tooling can read the pin.
+The two Containerfiles differ only in `ARG OPENCODE_VERSION` (enforced by
+`scripts/check-opencode-version-pin.sh` in CI).
+
+### Running the v2 image against a checkout
+
+Mount a **worktree**, not your main checkout — v2 may write into
+`.opencode/` or next to `opencode.json`, and the files it writes can
+corrupt a v1 checkout (see unbound-force/unbound-force#798).
+
+```bash
+git worktree add ../my-project.v2 HEAD
+podman run --rm -v ../my-project.v2:/work:Z opencode-dev:v2 uf --version
+```
+
+Pin checking in CI: `opencode --version` output must match `^1.` (v1
+image) / `^2.` (v2 image), not merely exit 0.
+
 ## Repository Structure
 
 ```
-Containerfile              Multi-arch OCI image (Fedora base)
+Containerfile              Multi-arch OCI image (Fedora base) — opencode 1.19.6
+Containerfile.v2           Multi-arch OCI image — opencode 2.6.6
 Containerfile.udi          CDE variant (UDI base)
 devfile.yaml               Eclipse Che workspace (custom image)
 devfile-dynamic.yaml       Eclipse Che workspace (UDI + postStart)
 podman-compose.yml         Headless server orchestration
 scripts/
   install-uf-tools.sh      Install all UF tools via go install + npm
+  check-opencode-version-pin.sh  Fails if the two Containerfiles diverge beyond the pin,
+                                  or if CI's smoke drops the major-version assertion
   entrypoint.sh            Container entrypoint
   extract-changes.sh       Git format-patch extraction
   connect.sh               Host-side attach script
